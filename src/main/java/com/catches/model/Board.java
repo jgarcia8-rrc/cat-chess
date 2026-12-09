@@ -19,6 +19,11 @@ public class Board {
         return squares[row][col];
     }
 
+    public void movePiece(int fromRow, int fromCol, int toRow, int toCol) {
+        squares[toRow][toCol] = squares[fromRow][fromCol];
+        squares[fromRow][fromCol] = null;
+    }
+
     private void setUpStartingPosition() {
         PieceType[] backRankOrder = {
                 PieceType.ROOK, PieceType.KNIGHT, PieceType.BISHOP, PieceType.QUEEN,

@@ -16,8 +16,12 @@ public class BoardView extends GridPane {
     private static final double PIECE_FONT_SIZE = 46;
     private static final String LIGHT_SQUARE_COLOR = "#f0d9b5";
     private static final String DARK_SQUARE_COLOR = "#b58863";
+    private static final String SELECTED_SQUARE_COLOR = "#f7ec74";
+    private static final int NO_SELECTION = -1;
 
     private final Board board;
+    private int selectedRow = NO_SELECTION;
+    private int selectedCol = NO_SELECTION;
 
     public BoardView(Board board) {
         this.board = board;
@@ -28,6 +32,7 @@ public class BoardView extends GridPane {
     }
 
     private void drawBoard() {
+        getChildren().clear();
         for (int row = 0; row < Board.SIZE; row++) {
             for (int col = 0; col < Board.SIZE; col++) {
                 add(createSquare(row, col), col, row);
@@ -40,9 +45,8 @@ public class BoardView extends GridPane {
         square.setMinSize(SQUARE_SIZE, SQUARE_SIZE);
         square.setPrefSize(SQUARE_SIZE, SQUARE_SIZE);
         square.setMaxSize(SQUARE_SIZE, SQUARE_SIZE);
-
-        String color = isLightSquare(row, col) ? LIGHT_SQUARE_COLOR : DARK_SQUARE_COLOR;
-        square.setStyle("-fx-background-color: " + color + ";");
+        square.setStyle("-fx-background-color: " + getSquareColor(row, col) + ";");
+        square.setOnMouseClicked(event -> handleSquareClick(row, col));
 
         Piece piece = board.getPieceAt(row, col);
         if (piece != null) {
@@ -51,8 +55,59 @@ public class BoardView extends GridPane {
         return square;
     }
 
+    private String getSquareColor(int row, int col) {
+        if (row == selectedRow && col == selectedCol) {
+            return SELECTED_SQUARE_COLOR;
+        }
+        return isLightSquare(row, col) ? LIGHT_SQUARE_COLOR : DARK_SQUARE_COLOR;
+    }
+
     private boolean isLightSquare(int row, int col) {
         return (row + col) % 2 == 0;
+    }
+
+    private void handleSquareClick(int row, int col) {
+        Piece clickedPiece = board.getPieceAt(row, col);
+
+        if (!hasSelection()) {
+            if (clickedPiece != null) {
+                select(row, col);
+            }
+        } else if (isOwnPieceOfSelected(clickedPiece)) {
+            changeSelection(row, col);
+        } else {
+            board.movePiece(selectedRow, selectedCol, row, col);
+            clearSelection();
+        }
+
+        drawBoard();
+    }
+
+    private boolean hasSelection() {
+        return selectedRow != NO_SELECTION;
+    }
+
+    private boolean isOwnPieceOfSelected(Piece clickedPiece) {
+        Piece selectedPiece = board.getPieceAt(selectedRow, selectedCol);
+        return clickedPiece != null && clickedPiece.color() == selectedPiece.color();
+    }
+
+    private void changeSelection(int row, int col) {
+        if (row == selectedRow && col == selectedCol) {
+            clearSelection();
+        } else {
+            select(row, col);
+        }
+    }
+
+    private void select(int row, int col) {
+        selectedRow = row;
+        selectedCol = col;
+    }
+
+    private void clearSelection() {
+        selectedRow = NO_SELECTION;
+        selectedCol = NO_SELECTION;
     }
 
     private Text createPieceSymbol(Piece piece) {
