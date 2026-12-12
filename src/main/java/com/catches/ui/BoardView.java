@@ -1,5 +1,6 @@
 package com.catches.ui;
 
+import com.catches.logic.MoveRules;
 import com.catches.model.Board;
 import com.catches.model.Piece;
 import com.catches.model.PieceColor;
@@ -7,6 +8,7 @@ import com.catches.model.PieceType;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.Circle;
 import javafx.scene.text.Font;
 import javafx.scene.text.Text;
 
@@ -14,9 +16,12 @@ public class BoardView extends GridPane {
 
     private static final double SQUARE_SIZE = 70;
     private static final double PIECE_FONT_SIZE = 46;
+    private static final double MOVE_DOT_RADIUS = 11;
+    private static final Color MOVE_DOT_COLOR = Color.web("#707070", 0.65);
     private static final String LIGHT_SQUARE_COLOR = "#f0d9b5";
     private static final String DARK_SQUARE_COLOR = "#b58863";
     private static final String SELECTED_SQUARE_COLOR = "#f7ec74";
+    private static final String CAPTURE_SQUARE_COLOR = "#e8a5a5";
     private static final int NO_SELECTION = -1;
 
     private final Board board;
@@ -51,6 +56,8 @@ public class BoardView extends GridPane {
         Piece piece = board.getPieceAt(row, col);
         if (piece != null) {
             square.getChildren().add(createPieceSymbol(piece));
+        } else if (isLegalMoveToEmptySquare(row, col)) {
+            square.getChildren().add(new Circle(MOVE_DOT_RADIUS, MOVE_DOT_COLOR));
         }
         return square;
     }
@@ -59,11 +66,30 @@ public class BoardView extends GridPane {
         if (row == selectedRow && col == selectedCol) {
             return SELECTED_SQUARE_COLOR;
         }
+        if (isLegalCapture(row, col)) {
+            return CAPTURE_SQUARE_COLOR;
+        }
         return isLightSquare(row, col) ? LIGHT_SQUARE_COLOR : DARK_SQUARE_COLOR;
     }
 
     private boolean isLightSquare(int row, int col) {
         return (row + col) % 2 == 0;
+    }
+
+    private boolean isLegalDestination(int row, int col) {
+        return MoveRules.isValidMove(board, selectedRow, selectedCol, row, col);
+    }
+
+    private boolean isLegalMoveToEmptySquare(int row, int col) {
+        return hasSelection()
+                && board.getPieceAt(row, col) == null
+                && isLegalDestination(row, col);
+    }
+
+    private boolean isLegalCapture(int row, int col) {
+        return hasSelection()
+                && board.getPieceAt(row, col) != null
+                && isLegalDestination(row, col);
     }
 
     private void handleSquareClick(int row, int col) {
@@ -75,10 +101,11 @@ public class BoardView extends GridPane {
             }
         } else if (isOwnPieceOfSelected(clickedPiece)) {
             changeSelection(row, col);
-        } else {
+        } else if (isLegalDestination(row, col)) {
             board.movePiece(selectedRow, selectedCol, row, col);
             clearSelection();
         }
+        // Otherwise the move is illegal: ignore the click and keep the current selection.
 
         drawBoard();
     }
