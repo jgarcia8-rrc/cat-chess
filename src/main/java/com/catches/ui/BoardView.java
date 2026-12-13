@@ -1,6 +1,6 @@
 package com.catches.ui;
 
-import com.catches.logic.MoveRules;
+import com.catches.logic.Game;
 import com.catches.model.Board;
 import com.catches.model.Piece;
 import com.catches.model.PieceColor;
@@ -24,12 +24,16 @@ public class BoardView extends GridPane {
     private static final String CAPTURE_SQUARE_COLOR = "#e8a5a5";
     private static final int NO_SELECTION = -1;
 
+    private final Game game;
     private final Board board;
+    private final Runnable onGameChanged;
     private int selectedRow = NO_SELECTION;
     private int selectedCol = NO_SELECTION;
 
-    public BoardView(Board board) {
-        this.board = board;
+    public BoardView(Game game, Runnable onGameChanged) {
+        this.game = game;
+        this.board = game.getBoard();
+        this.onGameChanged = onGameChanged;
 
         setMaxSize(USE_PREF_SIZE, USE_PREF_SIZE);
         setStyle("-fx-border-color: #5a3e2b; -fx-border-width: 3;");
@@ -77,7 +81,7 @@ public class BoardView extends GridPane {
     }
 
     private boolean isLegalDestination(int row, int col) {
-        return MoveRules.isValidMove(board, selectedRow, selectedCol, row, col);
+        return game.isLegalMove(selectedRow, selectedCol, row, col);
     }
 
     private boolean isLegalMoveToEmptySquare(int row, int col) {
@@ -93,30 +97,30 @@ public class BoardView extends GridPane {
     }
 
     private void handleSquareClick(int row, int col) {
+        if (game.isGameOver()) {
+            return;
+        }
+
         Piece clickedPiece = board.getPieceAt(row, col);
 
-        if (!hasSelection()) {
-            if (clickedPiece != null) {
-                select(row, col);
-            }
-        } else if (isOwnPieceOfSelected(clickedPiece)) {
+        if (isCurrentPlayersPiece(clickedPiece)) {
             changeSelection(row, col);
-        } else if (isLegalDestination(row, col)) {
-            board.movePiece(selectedRow, selectedCol, row, col);
+        } else if (hasSelection() && isLegalDestination(row, col)) {
+            game.makeMove(selectedRow, selectedCol, row, col);
             clearSelection();
+            onGameChanged.run();
         }
-        // Otherwise the move is illegal: ignore the click and keep the current selection.
+        // Otherwise the click is not useful: ignore it and keep the current selection.
 
         drawBoard();
     }
 
-    private boolean hasSelection() {
-        return selectedRow != NO_SELECTION;
+    private boolean isCurrentPlayersPiece(Piece piece) {
+        return piece != null && piece.color() == game.getCurrentTurn();
     }
 
-    private boolean isOwnPieceOfSelected(Piece clickedPiece) {
-        Piece selectedPiece = board.getPieceAt(selectedRow, selectedCol);
-        return clickedPiece != null && clickedPiece.color() == selectedPiece.color();
+    private boolean hasSelection() {
+        return selectedRow != NO_SELECTION;
     }
 
     private void changeSelection(int row, int col) {

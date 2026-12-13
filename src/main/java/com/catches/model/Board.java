@@ -15,6 +15,18 @@ public class Board {
         setUpStartingPosition();
     }
 
+    private Board(Piece[][] source) {
+        for (int row = 0; row < SIZE; row++) {
+            for (int col = 0; col < SIZE; col++) {
+                squares[row][col] = source[row][col];
+            }
+        }
+    }
+
+    public Board copy() {
+        return new Board(squares);
+    }
+
     public Piece getPieceAt(int row, int col) {
         return squares[row][col];
     }

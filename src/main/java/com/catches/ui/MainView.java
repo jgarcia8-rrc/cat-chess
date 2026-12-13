@@ -1,6 +1,7 @@
 package com.catches.ui;
 
-import com.catches.model.Board;
+import com.catches.logic.Game;
+import com.catches.model.PieceColor;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -16,18 +17,37 @@ public class MainView extends BorderPane {
     private static final double TITLE_FONT_SIZE = 36;
     private static final double STATUS_FONT_SIZE = 18;
 
-    private final Board board;
+    private final Game game;
     private final Label statusLabel;
 
     public MainView() {
-        board = new Board();
-        statusLabel = new Label("White to move");
+        game = new Game();
+        statusLabel = new Label();
+        updateStatus();
 
         setPadding(new Insets(WINDOW_PADDING));
         setTop(createTitleArea());
-        setCenter(new BoardView(board));
+        setCenter(new BoardView(game, this::updateStatus));
         setRight(createControlsArea());
         setBottom(createStatusArea());
+    }
+
+    private void updateStatus() {
+        statusLabel.setText(getStatusMessage());
+    }
+
+    private String getStatusMessage() {
+        PieceColor turn = game.getCurrentTurn();
+        return switch (game.getStatus()) {
+            case IN_PROGRESS -> colorName(turn) + " to move";
+            case CHECK -> colorName(turn) + " is in check";
+            case CHECKMATE -> "Checkmate! " + colorName(turn.opposite()) + " wins";
+            case STALEMATE -> "Stalemate - the game is a draw";
+        };
+    }
+
+    private String colorName(PieceColor color) {
+        return color == PieceColor.WHITE ? "White" : "Black";
     }
 
     private HBox createTitleArea() {
