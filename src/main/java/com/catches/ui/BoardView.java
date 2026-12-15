@@ -5,6 +5,7 @@ import com.catches.model.Board;
 import com.catches.model.Piece;
 import com.catches.model.PieceColor;
 import com.catches.model.PieceType;
+import javafx.scene.control.ChoiceDialog;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
@@ -106,13 +107,39 @@ public class BoardView extends GridPane {
         if (isCurrentPlayersPiece(clickedPiece)) {
             changeSelection(row, col);
         } else if (hasSelection() && isLegalDestination(row, col)) {
-            game.makeMove(selectedRow, selectedCol, row, col);
-            clearSelection();
-            onGameChanged.run();
+            playSelectedMoveTo(row, col);
         }
         // Otherwise the click is not useful: ignore it and keep the current selection.
 
         drawBoard();
+    }
+
+    private void playSelectedMoveTo(int row, int col) {
+        PieceType promotion = null;
+        if (game.isPromotionMove(selectedRow, selectedCol, row)) {
+            promotion = askPromotionChoice();
+        }
+
+        game.makeMove(selectedRow, selectedCol, row, col, promotion);
+        clearSelection();
+        onGameChanged.run();
+    }
+
+    private PieceType askPromotionChoice() {
+        ChoiceDialog<String> dialog =
+                new ChoiceDialog<>("Queen", "Queen", "Rook", "Bishop", "Knight");
+        dialog.setTitle("Pawn Promotion");
+        dialog.setHeaderText("Your pawn reached the last row!");
+        dialog.setContentText("Promote to:");
+        dialog.initOwner(getScene().getWindow());
+
+        String choice = dialog.showAndWait().orElse("Queen");
+        return switch (choice) {
+            case "Rook" -> PieceType.ROOK;
+            case "Bishop" -> PieceType.BISHOP;
+            case "Knight" -> PieceType.KNIGHT;
+            default -> PieceType.QUEEN;
+        };
     }
 
     private boolean isCurrentPlayersPiece(Piece piece) {

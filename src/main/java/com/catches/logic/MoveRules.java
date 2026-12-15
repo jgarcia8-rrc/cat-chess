@@ -3,6 +3,7 @@ package com.catches.logic;
 import com.catches.model.Board;
 import com.catches.model.Piece;
 import com.catches.model.PieceColor;
+import com.catches.model.PieceType;
 
 public class MoveRules {
 
@@ -49,7 +50,10 @@ public class MoveRules {
         if (colChange == 0) {
             return isValidPawnForwardMove(board, fromRow, fromCol, rowChange, direction, startRow, target);
         }
-        return colChange == 1 && rowChange == direction && target != null;
+        if (colChange == 1 && rowChange == direction) {
+            return target != null || isEnPassantCapture(board, pawn, fromRow, toRow, toCol);
+        }
+        return false;
     }
 
     private static boolean isValidPawnForwardMove(Board board, int fromRow, int fromCol,
@@ -64,6 +68,16 @@ public class MoveRules {
         boolean isDoubleStep = rowChange == 2 * direction && fromRow == startRow;
         boolean squareInBetweenIsEmpty = board.getPieceAt(fromRow + direction, fromCol) == null;
         return isDoubleStep && squareInBetweenIsEmpty;
+    }
+
+    private static boolean isEnPassantCapture(Board board, Piece pawn, int fromRow, int toRow, int toCol) {
+        if (toRow != board.getEnPassantRow() || toCol != board.getEnPassantCol()) {
+            return false;
+        }
+        Piece besideUs = board.getPieceAt(fromRow, toCol);
+        return besideUs != null
+                && besideUs.type() == PieceType.PAWN
+                && besideUs.color() != pawn.color();
     }
 
     private static boolean isValidKnightMove(int fromRow, int fromCol, int toRow, int toCol) {
@@ -89,6 +103,7 @@ public class MoveRules {
         return rowDiff <= 1 && colDiff <= 1;
     }
 
+    // Only call this for straight or diagonal lines, so the stepping below always reaches the target.
     private static boolean isPathClear(Board board, int fromRow, int fromCol, int toRow, int toCol) {
         int rowStep = Integer.compare(toRow, fromRow);
         int colStep = Integer.compare(toCol, fromCol);

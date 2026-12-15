@@ -37,6 +37,32 @@ public class CheckRules {
         return false;
     }
 
+    public static boolean isAttackedBy(Board board, int targetRow, int targetCol, PieceColor attacker) {
+        Board testBoard = withDefenderOn(board, targetRow, targetCol, attacker);
+
+        for (int row = 0; row < Board.SIZE; row++) {
+            for (int col = 0; col < Board.SIZE; col++) {
+                Piece piece = testBoard.getPieceAt(row, col);
+                if (piece != null && piece.color() == attacker
+                        && MoveRules.isValidMove(testBoard, row, col, targetRow, targetCol)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    // Pawns only "capture" diagonally when something is there. To ask whether a pawn
+    // attacks an EMPTY square, we pretend an enemy piece is standing on it.
+    private static Board withDefenderOn(Board board, int row, int col, PieceColor attacker) {
+        if (board.getPieceAt(row, col) != null) {
+            return board;
+        }
+        Board copy = board.copy();
+        copy.setPieceAt(row, col, new Piece(PieceType.PAWN, attacker.opposite()));
+        return copy;
+    }
+
     private static boolean hasLegalMoveFrom(Board board, PieceColor color, int fromRow, int fromCol) {
         Piece piece = board.getPieceAt(fromRow, fromCol);
         if (piece == null || piece.color() != color) {
@@ -46,19 +72,6 @@ public class CheckRules {
         for (int toRow = 0; toRow < Board.SIZE; toRow++) {
             for (int toCol = 0; toCol < Board.SIZE; toCol++) {
                 if (isLegalMove(board, fromRow, fromCol, toRow, toCol)) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    private static boolean isAttackedBy(Board board, int targetRow, int targetCol, PieceColor attacker) {
-        for (int row = 0; row < Board.SIZE; row++) {
-            for (int col = 0; col < Board.SIZE; col++) {
-                Piece piece = board.getPieceAt(row, col);
-                if (piece != null && piece.color() == attacker
-                        && MoveRules.isValidMove(board, row, col, targetRow, targetCol)) {
                     return true;
                 }
             }
