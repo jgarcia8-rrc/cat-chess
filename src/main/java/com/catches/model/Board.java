@@ -74,6 +74,42 @@ public class Board {
         return enPassantCol;
     }
 
+    // A text "fingerprint" of the position. Two positions with the same key count as
+    // the same position for the repetition rule.
+    public String getPositionKey(PieceColor turnToMove) {
+        StringBuilder key = new StringBuilder();
+
+        for (int row = 0; row < SIZE; row++) {
+            for (int col = 0; col < SIZE; col++) {
+                key.append(getPieceLetter(squares[row][col]));
+            }
+        }
+
+        key.append(turnToMove == PieceColor.WHITE ? 'w' : 'b');
+        key.append(whiteCanCastleKingSide ? 'K' : '-');
+        key.append(whiteCanCastleQueenSide ? 'Q' : '-');
+        key.append(blackCanCastleKingSide ? 'k' : '-');
+        key.append(blackCanCastleQueenSide ? 'q' : '-');
+        key.append(enPassantRow).append(enPassantCol);
+        return key.toString();
+    }
+
+    private char getPieceLetter(Piece piece) {
+        if (piece == null) {
+            return '.';
+        }
+
+        char letter = switch (piece.type()) {
+            case PAWN -> 'P';
+            case KNIGHT -> 'N';
+            case BISHOP -> 'B';
+            case ROOK -> 'R';
+            case QUEEN -> 'Q';
+            case KING -> 'K';
+        };
+        return piece.color() == PieceColor.WHITE ? letter : Character.toLowerCase(letter);
+    }
+
     public void movePiece(int fromRow, int fromCol, int toRow, int toCol) {
         Piece piece = squares[fromRow][fromCol];
 

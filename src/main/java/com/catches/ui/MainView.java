@@ -43,6 +43,9 @@ public class MainView extends BorderPane {
             case CHECK -> colorName(turn) + " is in check";
             case CHECKMATE -> "Checkmate! " + colorName(turn.opposite()) + " wins";
             case STALEMATE -> "Stalemate - the game is a draw";
+            case DRAW_INSUFFICIENT_MATERIAL -> "Draw - not enough pieces left to checkmate";
+            case DRAW_REPETITION -> "Draw - the same position happened three times";
+            case DRAW_FIFTY_MOVE -> "Draw - 50 moves without a capture or pawn move";
         };
     }
 
